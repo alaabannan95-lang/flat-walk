@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Private 3D walk</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; min-height: 100dvh; display: grid; place-content: center; padding: 24px; box-sizing: border-box; font: 400 16px/24px system-ui, -apple-system, "Segoe UI", sans-serif; background: light-dark(#F3F4F2, #1B1E1D); color: light-dark(#1C2120, #EDF0EF); }
+form { display: grid; gap: 12px; width: min(320px, calc(100vw - 48px)); }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 600; }
+input, button { min-height: 48px; box-sizing: border-box; border-radius: 8px; font: inherit; }
+input { padding: 0 14px; border: 1px solid #7C8582; background: light-dark(#fff, #252928); color: inherit; }
+button { border: 0; background: #B5431B; color: #fff; font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .7; }
+:focus-visible { outline: 3px solid light-dark(#B5431B, #F0895F); outline-offset: 2px; }
+p { margin: 0; min-height: 24px; }
+</style>
+</head>
+<body>
+<form>
+  <h1>Walk through the flat</h1>
+  <label for="word">Password</label>
+  <input id="word" type="password" autocomplete="off" required autofocus>
+  <button>Open</button>
+  <p role="status"></p>
+</form>
+<script>
+{
+  // flat.bin is salt (16 bytes), nonce (12 bytes), then the whole page locked with the password.
+  const form = document.querySelector('form'), say = t => { form.querySelector('p').textContent = t; }, data = fetch('flat.bin').then(r => { if (!r.ok) throw new Error('flat.bin ' + r.status); return r.arrayBuffer(); });
+  data.catch(() => say('The page could not load. Please reload it.'));
+  form.onsubmit = async e => {
+    e.preventDefault(); const button = form.querySelector('button'), word = form.querySelector('input'); button.disabled = true; say('Opening');
+    let all; try { all = await data; } catch (x) { button.disabled = false; return say('The page could not load. Please reload it.'); }
+    try {
+      const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(word.value.trim()), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: all.slice(0, 16), iterations: 600000 }, raw, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const page = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28)));
+      document.open(); document.write(page); document.close();
+    } catch (x) { button.disabled = false; say('Wrong password'); word.select(); }
+  };
+}
+</script>
+</body>
+</html>
