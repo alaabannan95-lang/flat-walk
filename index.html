@@ -30,7 +30,7 @@ p { margin: 0; min-height: 24px; }
 <script>
 {
   // flat.bin is salt (16 bytes), nonce (12 bytes), then the whole page locked with the password.
-  const form = document.querySelector('form'), say = t => { form.querySelector('p').textContent = t; }, data = fetch('flat.bin').then(r => { if (!r.ok) throw new Error('flat.bin ' + r.status); return r.arrayBuffer(); });
+  const form = document.querySelector('form'), say = t => { form.querySelector('p').textContent = t; }, data = fetch('flat.bin', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('flat.bin ' + r.status); return r.arrayBuffer(); });
   data.catch(() => say('The page could not load. Please reload it.'));
   form.onsubmit = async e => {
     e.preventDefault(); const button = form.querySelector('button'), word = form.querySelector('input'); button.disabled = true; say('Opening');
